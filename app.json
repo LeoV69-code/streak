@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Streak",
+    "slug": "streak",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#4ECDC4"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.streak.app",
+      "infoPlist": {
+        "NSHealthShareUsageDescription": "Streak a besoin d'accéder à vos données de pas pour suivre votre objectif quotidien et maintenir votre streak.",
+        "NSHealthUpdateUsageDescription": "Streak a besoin d'accéder à vos données de pas pour suivre votre objectif quotidien et maintenir votre streak.",
+        "NSLocationWhenInUseUsageDescription": "Streak utilise ta position pour filtrer les pas (vélo/voiture exclus) et compter uniquement la marche."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#4ECDC4"
+      },
+      "package": "com.streak.app",
+      "permissions": [
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.INTERNET"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#4ECDC4",
+          "sounds": []
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "61185c45-807a-43f1-b184-f91ab0e9f450"
+      }
+    }
+  }
+}
