@@ -20,7 +20,8 @@
       "infoPlist": {
         "NSHealthShareUsageDescription": "Streak a besoin d'accéder à vos données de pas pour suivre votre objectif quotidien et maintenir votre streak.",
         "NSHealthUpdateUsageDescription": "Streak a besoin d'accéder à vos données de pas pour suivre votre objectif quotidien et maintenir votre streak.",
-        "NSLocationWhenInUseUsageDescription": "Streak utilise ta position pour filtrer les pas (vélo/voiture exclus) et compter uniquement la marche."
+        "NSLocationWhenInUseUsageDescription": "Streak utilise ta position pour filtrer les pas (vélo/voiture exclus) et compter uniquement la marche.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -31,13 +32,24 @@
       "package": "com.hyperix.streak",
       "permissions": [
         "android.permission.ACTIVITY_RECOGNITION",
-        "android.permission.INTERNET"
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/withFollyFix",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "newArchEnabled": false
+          }
+        }
+      ],
       [
         "expo-location",
         {
