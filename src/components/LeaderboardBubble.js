@@ -1,30 +1,39 @@
 /**
- * Bulle Leaderboard - classement de tous les utilisateurs (cliquable → page détaillée)
+ * Bulle Leaderboard - classement journalier en temps réel (cliquable → page détaillée)
  */
-import React from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { useLeaderboard } from '../context/LeaderboardContext';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 const MAX_DISPLAY = 8;
+const REFRESH_INTERVAL_MS = 30000; // 30 s
 
 export default function LeaderboardBubble({ mySteps = 0, myStreak = 0, onPress }) {
-  const { entries, isLoading } = useLeaderboard();
+  const { entries, isLoading, refreshLeaderboard } = useLeaderboard();
 
-  // Met à jour l'entrée "Toi" avec les vraies données
-  const displayedEntries = entries.slice(0, MAX_DISPLAY).map((e, i) => {
-    if (e.isCurrentUser) {
-      return { ...e, steps: mySteps, streak: myStreak, rank: i + 1 };
-    }
-    return { ...e, rank: i + 1 };
-  });
+  useEffect(() => {
+    const t = setInterval(() => refreshLeaderboard(), REFRESH_INTERVAL_MS);
+    return () => clearInterval(t);
+  }, [refreshLeaderboard]);
+
+  // Fusionne tes pas réels, trie par pas (desc) et affiche le top 8 en temps réel
+  const displayedEntries = useMemo(() => {
+    const withMySteps = entries.map((e) =>
+      e.isCurrentUser ? { ...e, steps: mySteps, streak: myStreak } : e
+    );
+    const sorted = [...withMySteps].sort(
+      (a, b) => (b.steps ?? b.score ?? 0) - (a.steps ?? a.score ?? 0)
+    );
+    return sorted.slice(0, MAX_DISPLAY).map((e, i) => ({ ...e, rank: i + 1 }));
+  }, [entries, mySteps, myStreak]);
 
   const content = (
     <>
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>🏆 Leaderboard</Text>
-          <Text style={styles.subtitle}>Tous les utilisateurs</Text>
+          <Text style={styles.subtitle}>Classement journalier</Text>
         </View>
         {onPress && <Text style={styles.seeAll}>Voir tout →</Text>}
       </View>
@@ -51,7 +60,7 @@ export default function LeaderboardBubble({ mySteps = 0, myStreak = 0, onPress }
               </Text>
               <Text style={styles.steps}>{entry.steps?.toLocaleString() ?? 0}</Text>
               <Text style={styles.unit}>pas</Text>
-              <Text style={styles.streak}>🔥 {entry.streak ?? 0}</Text>
+              <Text style={styles.streak}>🔥 {entry.streak ?? entry.maxStreak ?? 0}</Text>
             </View>
           ))}
         </View>

@@ -157,3 +157,11 @@ EAS_NO_VCS=1 npx eas-cli build --platform ios --profile production
 **Bundle ID incorrect** : Vérifier qu’il correspond dans `app.json` et App Store Connect.
 
 **Build échoué** : Consulter les logs sur [expo.dev](https://expo.dev) → ton projet → Builds.
+
+**Erreur « Install pods »** : Si le build échoue lors de l’étape CocoaPods :
+1. Lancer un build en vidant le cache :
+   ```bash
+   npx eas-cli build --platform ios --profile production --clear-cache
+   ```
+2. Vérifier les dépendances : `npx expo-doctor`
+3. Si ça persiste : supprimer le dossier `ios/`, le mettre dans `.gitignore`, puis relancer le build (EAS régénèrera les fichiers natifs).

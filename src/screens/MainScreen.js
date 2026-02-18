@@ -2,7 +2,7 @@
  * Écran principal de l'application
  * Cercle de pas, streak, calendrier, objectifs, calories
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -50,14 +50,17 @@ export default function MainScreen({ onNavigateToLeaderboard, onNavigateToAccoun
   const [objectivePopUpQueue, setObjectivePopUpQueue] = useState([]);
   const [flyPulse, setFlyPulse] = useState({ active: false, amount: 0 });
   const [fadeAnim] = useState(new Animated.Value(0));
+  const pulseBubbleRef = useRef(null);
+  const pulseBumpAnim = useRef(new Animated.Value(1)).current;
 
-  // Vérifie l'objectif toutes les 30 secondes
+  // Vérifie l'objectif dès que les pas changent (objectif atteint → streak +1) et toutes les 30 s
   useEffect(() => {
+    if (isLoading) return; // pas de vérification tant que les pas ne sont pas chargés
     checkGoalPeriodically();
-    const interval = setInterval(checkGoalPeriodically, 30000); // 30 secondes
+    const interval = setInterval(checkGoalPeriodically, 30000);
 
     return () => clearInterval(interval);
-  }, [steps, goal]);
+  }, [steps, goal, isLoading]);
 
   // Animation d'apparition
   useEffect(() => {
@@ -67,6 +70,28 @@ export default function MainScreen({ onNavigateToLeaderboard, onNavigateToAccoun
       useNativeDriver: true,
     }).start();
   }, []);
+
+  // Bump du compteur Pulse quand on gagne des Pulse (particules arrivent)
+  useEffect(() => {
+    if (!flyPulse.active) return;
+    pulseBumpAnim.setValue(1);
+    const t = setTimeout(() => {
+      Animated.sequence([
+        Animated.timing(pulseBumpAnim, {
+          toValue: 1.25,
+          duration: 120,
+          useNativeDriver: true,
+        }),
+        Animated.spring(pulseBumpAnim, {
+          toValue: 1,
+          tension: 120,
+          friction: 6,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }, 500);
+    return () => clearTimeout(t);
+  }, [flyPulse.active]);
 
   /**
    * Vérifie périodiquement si l'objectif est atteint
@@ -167,12 +192,16 @@ export default function MainScreen({ onNavigateToLeaderboard, onNavigateToAccoun
       >
         <IconPerson size={18} />
       </Pressable>
-      {/* Bulle Pulse en haut à droite */}
-      <View style={styles.pulseBubble} pointerEvents="box-none">
+      {/* Bulle Pulse en haut à droite - cible de l'animation particules */}
+      <Animated.View
+        ref={pulseBubbleRef}
+        style={[styles.pulseBubble, { transform: [{ scale: pulseBumpAnim }] }]}
+        pointerEvents="box-none"
+      >
         <Text style={styles.pulseIcon}>◆</Text>
         <Text style={styles.pulseValue}>{pulse}</Text>
         <Text style={styles.pulseLabel}>Pulse</Text>
-      </View>
+      </Animated.View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -204,12 +233,15 @@ export default function MainScreen({ onNavigateToLeaderboard, onNavigateToAccoun
           />
         )}
 
-        {/* Animation particules Pulse vers le compteur */}
+        {/* Animation particules Pulse vers le compteur dans l'interface */}
         <FlyPulseAnimation
           visible={flyPulse.active}
           amount={flyPulse.amount}
-          currentPulse={pulse}
-          onComplete={() => setFlyPulse({ active: false, amount: 0 })}
+          targetRef={pulseBubbleRef}
+          onComplete={() => {
+            setFlyPulse({ active: false, amount: 0 });
+            pulseBumpAnim.setValue(1);
+          }}
         />
 
         {/* Cercle de pas avec swipe gauche/droite */}
@@ -242,6 +274,7 @@ export default function MainScreen({ onNavigateToLeaderboard, onNavigateToAccoun
           goal={goal}
           weeklyGoal={weeklyGoal}
           monthlyGoal={monthlyGoal}
+          onObtainPulse={(amount) => setFlyPulse({ active: true, amount })}
         />
 
         {/* Leaderboard - tous les utilisateurs (cliquable) */}

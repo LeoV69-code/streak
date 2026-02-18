@@ -16,7 +16,7 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.streak.app",
+      "bundleIdentifier": "com.hyperix.streak",
       "infoPlist": {
         "NSHealthShareUsageDescription": "Streak a besoin d'accéder à vos données de pas pour suivre votre objectif quotidien et maintenir votre streak.",
         "NSHealthUpdateUsageDescription": "Streak a besoin d'accéder à vos données de pas pour suivre votre objectif quotidien et maintenir votre streak.",
@@ -28,7 +28,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#4ECDC4"
       },
-      "package": "com.streak.app",
+      "package": "com.hyperix.streak",
       "permissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.INTERNET"
@@ -38,6 +38,12 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Streak utilise ta position pour filtrer les pas et compter le dénivelé."
+        }
+      ],
       [
         "expo-notifications",
         {

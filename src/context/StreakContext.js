@@ -58,11 +58,12 @@ export const StreakProvider = ({ children }) => {
         const today = new Date();
         const yesterday = new Date(today);
         yesterday.setDate(yesterday.getDate() - 1);
-        const lastDate = new Date(streakData.lastDate);
-        const lastStr = lastDate.toDateString();
-        const todayStr = today.toDateString();
-        const yesterdayStr = yesterday.toDateString();
-        if (lastStr !== todayStr && lastStr !== yesterdayStr) {
+        const toDateKeyLocal = (d) =>
+          `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const lastKey = toDateKeyLocal(new Date(streakData.lastDate));
+        const todayKey = toDateKeyLocal(today);
+        const yesterdayKey = toDateKeyLocal(yesterday);
+        if (lastKey !== todayKey && lastKey !== yesterdayKey) {
           validatedStreak = { days: 0, lastDate: null };
           await StorageService.saveStreak(validatedStreak);
         }
@@ -82,20 +83,11 @@ export const StreakProvider = ({ children }) => {
   };
 
   /**
-   * Vérifie si la streak est cassée (dernier jour atteint avant hier)
-   * Si hier l'objectif n'a pas été atteint, la streak revient à 0
+   * Compare deux dates (YYYY-MM-DD) pour éviter les bugs timezone
    */
-  const isStreakBroken = () => {
-    if (!streak.lastDate) return true;
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const lastDate = new Date(streak.lastDate);
-    const lastDateStr = lastDate.toDateString();
-    const todayStr = today.toDateString();
-    const yesterdayStr = yesterday.toDateString();
-    // Streak valide seulement si lastDate = aujourd'hui ou hier
-    return lastDateStr !== todayStr && lastDateStr !== yesterdayStr;
+  const toDateKey = (d) => {
+    const x = new Date(d);
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   };
 
   /**
@@ -104,12 +96,21 @@ export const StreakProvider = ({ children }) => {
   const checkTodayGoal = async (todaySteps) => {
     try {
       const today = new Date();
+      const todayKey = toDateKey(today);
       const todayString = today.toDateString();
-      const lastDateString = streak.lastDate ? new Date(streak.lastDate).toDateString() : null;
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayKey = toDateKey(yesterday);
+
+      // Toujours lire la streak depuis le stockage pour éviter les race conditions (chargement vs vérification)
+      const storedStreak = await StorageService.getStreak();
+      const lastDateString = storedStreak?.lastDate ? toDateKey(storedStreak.lastDate) : null;
 
       // Si hier l'objectif n'a pas été atteint, la streak revient à 0
-      let effectiveDays = streak.days;
-      if (isStreakBroken()) {
+      let effectiveDays = storedStreak?.days ?? 0;
+      const lastKey = lastDateString;
+      const isBroken = lastKey && lastKey !== todayKey && lastKey !== yesterdayKey;
+      if (isBroken) {
         effectiveDays = 0;
         const newStreak = { days: 0, lastDate: null };
         setStreak(newStreak);
@@ -118,15 +119,11 @@ export const StreakProvider = ({ children }) => {
 
       // Si l'objectif est atteint aujourd'hui
       if (todaySteps >= goal) {
-        const yesterday = new Date(today);
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayString = yesterday.toDateString();
-
-        // Si c'est le premier jour ou si c'est un nouveau jour
-        if (!lastDateString || lastDateString !== todayString) {
+        // Si c'est le premier jour ou si on n'a pas encore enregistré aujourd'hui
+        if (!lastDateString || lastDateString !== todayKey) {
           let newDays = 1;
           // Si la dernière date était hier, on continue la streak
-          if (lastDateString === yesterdayString) {
+          if (lastDateString === yesterdayKey) {
             newDays = effectiveDays + 1;
           }
 
@@ -150,7 +147,7 @@ export const StreakProvider = ({ children }) => {
             return newHistory;
           });
 
-          return { success: true, isNewDay: lastDateString !== todayString };
+          return { success: true, isNewDay: lastDateString !== todayKey };
         }
         return { success: true, isNewDay: false };
       }

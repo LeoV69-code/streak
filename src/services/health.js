@@ -1,5 +1,6 @@
 /**
  * Service de récupération des données de santé
+ * - Étages : dénivelé positif GPS (altitude)
  * Compteur de pas expert :
  * - Utilise l'accéléromètre / position du téléphone (Pedometer)
  * - Filtre les pas à > 15 km/h (exclut vélo, voiture)
@@ -8,8 +9,10 @@
  * Installer : npx expo install expo-sensors expo-location
  */
 import { Platform, Linking } from 'react-native';
+import * as StorageService from './storage';
 
-const SPEED_LIMIT_KMH = 15; // Pas comptés uniquement sous 15 km/h (marche/course)
+const SPEED_LIMIT_KMH = 15;
+const METERS_PER_FLOOR = 3; // ~3 m de dénivelé = 1 étage // Pas comptés uniquement sous 15 km/h (marche/course)
 
 let Pedometer;
 let Location;
@@ -111,6 +114,56 @@ export const getTodaySteps = async () => {
 };
 
 export const estimateCalories = (steps) => Math.round(steps * 0.04);
+
+/**
+ * Récupère les étages (dénivelé positif) depuis l'altitude GPS
+ * 1 étage ≈ 3 m de dénivelé
+ */
+export const getTodayFloorsFromElevation = async () => {
+  try {
+    if (!isNativeAvailable || !Location?.getCurrentPositionAsync) return 0;
+
+    const hasPermission = await checkHealthPermissions();
+    if (!hasPermission) return 0;
+
+    const position = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.High,
+    });
+    const altitude = position?.coords?.altitude;
+    if (altitude == null || typeof altitude !== 'number') return 0;
+
+    const today = new Date().toDateString();
+    const stored = await StorageService.getFloorsData();
+
+    let floorsToday = 0;
+    let lastAltitude = altitude;
+
+    if (stored) {
+      if (stored.date !== today) {
+        floorsToday = 0;
+      } else {
+        floorsToday = stored.floorsToday ?? 0;
+        const prevAlt = stored.lastAltitude;
+        if (prevAlt != null && typeof prevAlt === 'number') {
+          const delta = altitude - prevAlt;
+          if (delta > 0) {
+            floorsToday += Math.floor(delta / METERS_PER_FLOOR);
+          }
+        }
+      }
+    }
+
+    await StorageService.saveFloorsData({
+      lastAltitude: altitude,
+      floorsToday,
+      date: today,
+    });
+    return Math.max(0, floorsToday);
+  } catch (error) {
+    console.error('Erreur getTodayFloorsFromElevation:', error);
+    return 0;
+  }
+};
 
 /**
  * Récupère les pas pour une date (iOS uniquement)

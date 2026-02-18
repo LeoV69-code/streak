@@ -31,11 +31,15 @@ export const HealthProvider = ({ children }) => {
       setHasPermission(permission);
 
       if (permission) {
-        const todaySteps = await HealthService.getTodaySteps();
+        const [todaySteps, todayFloors] = await Promise.all([
+          HealthService.getTodaySteps(),
+          HealthService.getTodayFloorsFromElevation(),
+        ]);
         const estimatedCalories = HealthService.estimateCalories(todaySteps);
 
         setSteps(todaySteps);
         setCalories(estimatedCalories);
+        setFloors(todayFloors);
       }
       lastDateRef.current = new Date().toDateString();
     } catch (error) {

@@ -43,7 +43,7 @@ export const LeaderboardProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    loadByMode('pulse');
+    loadByMode('journalier');
   }, []);
 
   const refreshLeaderboard = () => loadByMode(mode);

@@ -128,7 +128,7 @@ export default function ObjectiveReachedPopUp({ type, visible, onDismiss, onPuls
                 }}
                 activeOpacity={0.8}
               >
-                <Text style={styles.pulseText}>{config.pulse}</Text>
+                <Text style={styles.pulseText}>Obtenir</Text>
               </TouchableOpacity>
             </View>
           </TouchableOpacity>

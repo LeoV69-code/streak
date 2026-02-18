@@ -20,16 +20,17 @@
     "production": {
       "autoIncrement": true,
       "ios": {
-        "resourceClass": "m-medium"
+        "resourceClass": "medium",
+        "image": "sdk-54"
       }
     }
   },
   "submit": {
     "production": {
       "ios": {
-        "appleId": "VOTRE_EMAIL_APPLE@email.com",
-        "ascAppId": "VOTRE_APP_ID_APP_STORE_CONNECT",
-        "appleTeamId": "VOTRE_TEAM_ID"
+        "appleId": "leoviniacourt07@gmail.com",
+        "ascAppId": "6759326701",
+        "appleTeamId": "7GS4X9L5BJ"
       }
     }
   }

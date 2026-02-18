@@ -26,9 +26,11 @@ const generateMockLeaderboard = (mode, baseScores) => {
     const entry = { rank, name, score };
     if (i === userRank - 1) {
       entry.isCurrentUser = true;
+      entry.streak = 0; // sera remplacé par myStreak dans la bulle
     } else {
       entry.totalPulse = rand(10, 500, i);
       entry.maxStreak = rand(0, 45, i + 1);
+      entry.streak = entry.maxStreak;
       entry.recordJournalier = rand(500, 15000, i + 2);
       entry.recordHebdomadaire = rand(5000, 70000, i + 3);
       entry.recordMensuel = rand(20000, 200000, i + 4);

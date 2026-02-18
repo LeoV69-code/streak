@@ -13,8 +13,9 @@ const padding = { left: 0, right: 0, top: 6, bottom: 0 };
 const svgHeightConst = chartHeight + padding.top + padding.bottom;
 
 export default function StepsChart({ weekData, goal = 5000 }) {
-
-  const maxSteps = Math.max(goal, ...weekData.map((d) => d.steps), 1);
+  const dataMax = Math.max(0, ...weekData.map((d) => d.steps));
+  // Marge pour que les points > objectif apparaissent clairement au-dessus de la ligne
+  const maxSteps = Math.max(goal * 1.15, dataMax * 1.1, 1);
   const chartInnerWidth = chartWidth - padding.left - padding.right;
   const stepX = weekData.length > 1 ? chartInnerWidth / (weekData.length - 1) : chartInnerWidth;
 

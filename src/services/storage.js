@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const STORAGE_KEYS = {
   ONBOARDING_DONE: '@streak:onboardingDone',
+  FLOORS_DATA: '@streak:floorsData',
   STREAK: '@streak:current',
   MAX_STREAK: '@streak:maxStreak',
   LAST_UPDATE: '@streak:lastUpdate',
@@ -15,6 +16,31 @@ const STORAGE_KEYS = {
   PULSE: '@streak:pulse',
   PULSE_AWARDED: '@streak:pulseAwarded',
   PROFILE: '@streak:profile',
+};
+
+/**
+ * Récupère les données étages (dénivelé GPS)
+ * { lastAltitude, floorsToday, date }
+ */
+export const getFloorsData = async () => {
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEYS.FLOORS_DATA);
+    return raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    console.error('Erreur récupération floorsData:', error);
+    return null;
+  }
+};
+
+/**
+ * Sauvegarde les données étages
+ */
+export const saveFloorsData = async (data) => {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEYS.FLOORS_DATA, JSON.stringify(data));
+  } catch (error) {
+    console.error('Erreur sauvegarde floorsData:', error);
+  }
 };
 
 /**

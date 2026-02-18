@@ -1,5 +1,5 @@
 /**
- * Onboarding - 4 questions + diapo explicative + CTA abonnement (style futuriste)
+ * Onboarding - 5 questions + diapo explicative + CTA abonnement (style futuriste)
  * Affiché uniquement à la première ouverture
  */
 import React, { useState } from 'react';
@@ -25,6 +25,17 @@ const EXPLANATION_SLIDES = [
 ];
 
 const ONBOARDING_STEPS = [
+  {
+    id: 'howFound',
+    title: 'Comment nous avez-vous trouvé ?',
+    options: [
+      { label: 'App Store', value: 'store' },
+      { label: 'Bouche-à-oreille / Proche', value: 'proche' },
+      { label: 'Réseaux sociaux', value: 'reseaux' },
+      { label: 'Publicité', value: 'pub' },
+      { label: 'Autre', value: 'autre' },
+    ],
+  },
   {
     id: 'why',
     title: 'Pourquoi veux-tu marcher plus ?',
@@ -83,7 +94,8 @@ export default function OnboardingScreen({ onComplete }) {
     const nextAnswers = { ...answers, [currentQuestion.id]: option.value };
     setAnswers(nextAnswers);
 
-    if (step < 3) {
+    const lastQuestionIndex = ONBOARDING_STEPS.length - 1;
+    if (step < lastQuestionIndex) {
       setStep(step + 1);
     } else {
       if (DIRECT_TO_PAYWALL.includes(option.value)) {
@@ -151,7 +163,7 @@ export default function OnboardingScreen({ onComplete }) {
                 </Text>
               </Pressable>
             </View>
-            <Pressable style={styles.backBtn} onPress={() => { setStep(3); setSlideIndex(0); }}>
+            <Pressable style={styles.backBtn} onPress={() => { setStep(ONBOARDING_STEPS.length - 1); setSlideIndex(0); }}>
               <Text style={styles.backText}>← Retour aux questions</Text>
             </Pressable>
           </View>
@@ -159,14 +171,14 @@ export default function OnboardingScreen({ onComplete }) {
           <>
             {/* Indicateur de progression */}
             <View style={styles.progressRow}>
-              {[0, 1, 2, 3].map((i) => (
+              {ONBOARDING_STEPS.map((_, i) => (
                 <View
                   key={i}
                   style={[styles.progressDot, i <= step && styles.progressDotActive]}
                 />
               ))}
             </View>
-            <Text style={styles.stepLabel}>Question {step + 1} / 4</Text>
+            <Text style={styles.stepLabel}>Question {step + 1} / {ONBOARDING_STEPS.length}</Text>
             <Text style={styles.questionTitle}>{currentQuestion.title}</Text>
             <View style={styles.options}>
               {currentQuestion.options.map((opt) => (
@@ -231,7 +243,7 @@ export default function OnboardingScreen({ onComplete }) {
             <Text style={styles.trustLine}>
               Paiement sécurisé • Annulable à tout moment
             </Text>
-            <Pressable style={styles.backBtnSubscription} onPress={() => { setStep(3); setSlideIndex(0); }}>
+            <Pressable style={styles.backBtnSubscription} onPress={() => { setStep(ONBOARDING_STEPS.length - 1); setSlideIndex(0); }}>
               <Text style={styles.backText}>← Modifier mes réponses</Text>
             </Pressable>
           </View>

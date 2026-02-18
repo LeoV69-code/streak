@@ -1,8 +1,8 @@
 /**
  * Bulle d'objectifs journalier, hebdomadaire, mensuel avec récompenses Pulse
  */
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 
 const PULSE_REWARDS = {
   daily: 10,
@@ -17,6 +17,7 @@ export default function GoalsBubble({
   goal,
   weeklyGoal,
   monthlyGoal,
+  onObtainPulse,
 }) {
   const dailyReached = steps >= goal;
   const weeklyReached = weeklySteps >= weeklyGoal;
@@ -26,13 +27,30 @@ export default function GoalsBubble({
   const weeklyPct = Math.min((weeklySteps / weeklyGoal) * 100, 100);
   const monthlyPct = Math.min((monthlySteps / monthlyGoal) * 100, 100);
 
-  const GoalRow = ({ label, current, target, pct, reached, reward }) => (
+  const [obtained, setObtained] = useState({ daily: false, weekly: false, monthly: false });
+
+  const GoalRow = ({ label, current, target, pct, reached, reward, type, onObtain }) => {
+    const isObtained = obtained[type];
+    return (
     <View style={styles.row}>
       <View style={styles.rowHeader}>
         <Text style={styles.label}>{label}</Text>
-        <Text style={[styles.reward, reached && styles.rewardEarned]}>
-          {reached ? '✓' : '+'}{reward} Pulse
-        </Text>
+        {reached && !isObtained && onObtain && (
+          <Pressable
+            style={styles.obtainBtn}
+            onPress={() => {
+              setObtained((o) => ({ ...o, [type]: true }));
+              onObtain(reward);
+            }}
+          >
+            <Text style={styles.obtainBtnText}>Obtenir</Text>
+          </Pressable>
+        )}
+        {(!reached || isObtained || !onObtain) && (
+          <Text style={[styles.reward, reached && styles.rewardEarned]}>
+            {reached ? '✓' : '+'}{reward} Pulse
+          </Text>
+        )}
       </View>
       <View style={styles.progressBar}>
         <View
@@ -50,6 +68,7 @@ export default function GoalsBubble({
       </Text>
     </View>
   );
+  };
 
   return (
     <View style={styles.container}>
@@ -62,6 +81,8 @@ export default function GoalsBubble({
         pct={dailyPct}
         reached={dailyReached}
         reward={PULSE_REWARDS.daily}
+        type="daily"
+        onObtain={onObtainPulse}
       />
       <GoalRow
         label="Hebdomadaire"
@@ -70,6 +91,8 @@ export default function GoalsBubble({
         pct={weeklyPct}
         reached={weeklyReached}
         reward={PULSE_REWARDS.weekly}
+        type="weekly"
+        onObtain={onObtainPulse}
       />
       <GoalRow
         label="Mensuel"
@@ -78,6 +101,8 @@ export default function GoalsBubble({
         pct={monthlyPct}
         reached={monthlyReached}
         reward={PULSE_REWARDS.monthly}
+        type="monthly"
+        onObtain={onObtainPulse}
       />
     </View>
   );
@@ -124,6 +149,17 @@ const styles = StyleSheet.create({
   rewardEarned: {
     color: '#00D4FF',
     opacity: 1,
+  },
+  obtainBtn: {
+    backgroundColor: '#00D4FF',
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+  },
+  obtainBtnText: {
+    color: '#050810',
+    fontSize: 12,
+    fontWeight: '700',
   },
   progressBar: {
     height: 6,
