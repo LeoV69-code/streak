@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const STORAGE_KEYS = {
   ONBOARDING_DONE: '@streak:onboardingDone',
+  ACCOUNT: '@streak:account',
   FLOORS_DATA: '@streak:floorsData',
   STREAK: '@streak:current',
   MAX_STREAK: '@streak:maxStreak',
@@ -16,6 +17,31 @@ const STORAGE_KEYS = {
   PULSE: '@streak:pulse',
   PULSE_AWARDED: '@streak:pulseAwarded',
   PROFILE: '@streak:profile',
+};
+
+/**
+ * Récupère le compte (email) créé au paywall
+ * { email, createdAt }
+ */
+export const getAccount = async () => {
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEYS.ACCOUNT);
+    return raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    console.error('Erreur récupération account:', error);
+    return null;
+  }
+};
+
+/**
+ * Sauvegarde le compte créé au paywall
+ */
+export const saveAccount = async (data) => {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEYS.ACCOUNT, JSON.stringify(data));
+  } catch (error) {
+    console.error('Erreur sauvegarde account:', error);
+  }
 };
 
 /**
@@ -310,10 +336,10 @@ export const savePulseAwarded = async (data) => {
 export const getProfile = async () => {
   try {
     const data = await AsyncStorage.getItem(STORAGE_KEYS.PROFILE);
-    return data ? JSON.parse(data) : { pseudo: '', bio: '' };
+    return data ? JSON.parse(data) : { pseudo: '', bio: '', avatarUri: '' };
   } catch (error) {
     console.error('Erreur récupération profil:', error);
-    return { pseudo: '', bio: '' };
+    return { pseudo: '', bio: '', avatarUri: '' };
   }
 };
 

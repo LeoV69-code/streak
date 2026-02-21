@@ -60,7 +60,18 @@ Avec le message précis, une solution plus ciblée est possible.
 
 ---
 
-## 6. Option : downgrade Expo
+## 6. Erreur « folly/coro/Coroutine.h file not found »
+
+Cette erreur est liée à la New Architecture de React Native. Solution appliquée :
+
+- Installation de `expo-build-properties`
+- Ajout du plugin avec `newArchEnabled: false` dans `app.json`
+
+Si l’erreur continue, vérifie que le plugin est bien en première position dans `plugins`.
+
+---
+
+## 7. Option : downgrade Expo
 
 Si rien ne fonctionne, tu peux revenir à Expo 51 :
 

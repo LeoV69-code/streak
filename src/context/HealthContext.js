@@ -8,6 +8,9 @@ import * as HealthService from '../services/health';
 
 const HealthContext = createContext();
 
+// Override pour test : 3000 pas aujourd'hui. Mettre à null pour désactiver.
+const DEV_OVERRIDE_STEPS = 3000;
+
 export const useHealth = () => {
   const context = useContext(HealthContext);
   if (!context) {
@@ -30,20 +33,34 @@ export const HealthProvider = ({ children }) => {
       const permission = await HealthService.checkHealthPermissions();
       setHasPermission(permission);
 
+      let stepsToUse = 0;
+      let todayFloors = 0;
+
       if (permission) {
-        const [todaySteps, todayFloors] = await Promise.all([
+        const [todaySteps, floors] = await Promise.all([
           HealthService.getTodaySteps(),
           HealthService.getTodayFloorsFromElevation(),
         ]);
-        const estimatedCalories = HealthService.estimateCalories(todaySteps);
+        stepsToUse = DEV_OVERRIDE_STEPS != null ? DEV_OVERRIDE_STEPS : todaySteps;
+        todayFloors = floors;
+      } else if (DEV_OVERRIDE_STEPS != null) {
+        stepsToUse = DEV_OVERRIDE_STEPS;
+      }
 
-        setSteps(todaySteps);
+      if (DEV_OVERRIDE_STEPS != null || permission) {
+        const estimatedCalories = HealthService.estimateCalories(stepsToUse);
+        setSteps(stepsToUse);
         setCalories(estimatedCalories);
         setFloors(todayFloors);
       }
+
       lastDateRef.current = new Date().toDateString();
     } catch (error) {
       console.error('Erreur chargement données de santé:', error);
+      if (DEV_OVERRIDE_STEPS != null) {
+        setSteps(DEV_OVERRIDE_STEPS);
+        setCalories(HealthService.estimateCalories(DEV_OVERRIDE_STEPS));
+      }
     } finally {
       setIsLoading(false);
     }

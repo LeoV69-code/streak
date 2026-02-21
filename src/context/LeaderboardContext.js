@@ -19,19 +19,26 @@ export const LeaderboardProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const { awardLeaderboardPulseIfTop3 } = useStreak();
 
+  const getScoreForMode = (entry, m) => {
+    const raw = entry?.score ?? entry?.steps ?? entry?.weeklySteps ?? entry?.monthlySteps ?? entry?.pulse ?? entry?.streak;
+    return Number(raw) || 0;
+  };
+
   const loadByMode = async (newMode = mode) => {
     setIsLoading(true);
     setMode(newMode);
     try {
       const data = await LeaderboardService.fetchLeaderboard(newMode);
       const list = Array.isArray(data) ? data : [];
-      setEntries(list);
+      const sorted = [...list].sort((a, b) => getScoreForMode(b, newMode) - getScoreForMode(a, newMode));
+      setEntries(sorted);
 
-      // Top 3 (hors Pulse et Streak) : attribue des Pulse
+      // Top 3 (hors Pulse et Streak) : attribue des Pulse selon le rang après tri
       if (newMode !== 'pulse' && newMode !== 'streak') {
-        const me = list.find((e) => e.isCurrentUser);
-        if (me && me.rank <= 3) {
-          awardLeaderboardPulseIfTop3(newMode, me.rank);
+        const myIndex = sorted.findIndex((e) => e.isCurrentUser);
+        const myRank = myIndex >= 0 ? myIndex + 1 : 0;
+        if (myRank >= 1 && myRank <= 3) {
+          awardLeaderboardPulseIfTop3(newMode, myRank);
         }
       }
     } catch (err) {

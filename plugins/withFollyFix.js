@@ -2,7 +2,7 @@
  * Plugin Expo pour corriger l'erreur folly/coro/Coroutine.h
  * Ajoute un post_install au Podfile pour désactiver FOLLY_HAS_COROUTINES
  */
-const { withDangerousMod } = require('@expo/config-plugins');
+const { withDangerousMod } = require('expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 

@@ -1,7 +1,7 @@
 /**
  * Page Leaderboard avec choix Journalier / Hebdomadaire / Mensuel / Pulse
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -105,8 +105,9 @@ export default function LeaderboardScreen({ onBack }) {
   };
 
   const getEntryScore = (entry) => {
-    if (entry.isCurrentUser) return myScores[mode] ?? 0;
-    return entry.score ?? entry.steps ?? entry.weeklySteps ?? entry.monthlySteps ?? entry.pulse ?? entry.streak ?? 0;
+    if (entry.isCurrentUser) return Number(myScores[mode]) ?? 0;
+    const raw = entry.score ?? entry.steps ?? entry.weeklySteps ?? entry.monthlySteps ?? entry.pulse ?? entry.streak ?? 0;
+    return Number(raw) || 0;
   };
 
   const getScoreLabel = (entry) => {
@@ -116,7 +117,11 @@ export default function LeaderboardScreen({ onBack }) {
     return `${Number(score).toLocaleString()} pas`;
   };
 
-  const displayedEntries = entries.map((e, i) => ({ ...e, rank: i + 1 }));
+  // Tri par score décroissant pour placer chacun à la bonne place (score actuel pour "Toi")
+  const displayedEntries = useMemo(() => {
+    const sorted = [...entries].sort((a, b) => getEntryScore(b) - getEntryScore(a));
+    return sorted.map((e, i) => ({ ...e, rank: i + 1 }));
+  }, [entries, mode, myScores.journalier, myScores.hebdomadaire, myScores.mensuel, myScores.pulse, myScores.streak]);
 
   const handleModeChange = (newMode) => {
     setMode(newMode);
@@ -224,21 +229,24 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   filtersScroll: {
-    maxHeight: 40,
-    marginBottom: 12,
+    maxHeight: 42,
+    marginBottom: 8,
   },
   filters: {
     flexDirection: 'row',
     paddingHorizontal: 20,
   },
   filterBtn: {
-    paddingVertical: 6,
+    paddingTop: 4,
+    paddingBottom: 4,
     paddingHorizontal: 12,
     marginRight: 8,
     backgroundColor: 'transparent',
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(0, 212, 255, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   filterBtnActive: {
     backgroundColor: 'transparent',
@@ -247,6 +255,7 @@ const styles = StyleSheet.create({
   filterText: {
     color: '#F0F2F5',
     fontSize: 14,
+    lineHeight: 18,
     fontWeight: '600',
     opacity: 0.95,
   },
@@ -272,7 +281,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#161C26',
     borderRadius: 10,
-    paddingVertical: 10,
+    paddingVertical: 6,
     paddingHorizontal: 12,
     marginBottom: 6,
   },

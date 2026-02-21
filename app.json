@@ -22,7 +22,8 @@
         "NSHealthUpdateUsageDescription": "Streak a besoin d'accéder à vos données de pas pour suivre votre objectif quotidien et maintenir votre streak.",
         "NSLocationWhenInUseUsageDescription": "Streak utilise ta position pour filtrer les pas (vélo/voiture exclus) et compter uniquement la marche.",
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "newArchEnabled": true
     },
     "android": {
       "adaptiveIcon": {
@@ -35,18 +36,21 @@
         "android.permission.INTERNET",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
-      ]
+      ],
+      "newArchEnabled": true
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "./plugins/withFollyFix",
       [
         "expo-build-properties",
         {
           "ios": {
-            "newArchEnabled": false
+            "newArchEnabled": true
+          },
+          "android": {
+            "newArchEnabled": true
           }
         }
       ],
@@ -63,7 +67,14 @@
           "color": "#4ECDC4",
           "sounds": []
         }
-      ]
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Streak a besoin d'accéder à tes photos pour définir une photo de profil."
+        }
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "eas": {

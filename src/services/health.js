@@ -12,7 +12,7 @@ import { Platform, Linking } from 'react-native';
 import * as StorageService from './storage';
 
 const SPEED_LIMIT_KMH = 15;
-const METERS_PER_FLOOR = 3; // ~3 m de dénivelé = 1 étage // Pas comptés uniquement sous 15 km/h (marche/course)
+const METERS_PER_FLOOR = 3; // ~3 m de dénivelé = 1 étage
 
 let Pedometer;
 let Location;

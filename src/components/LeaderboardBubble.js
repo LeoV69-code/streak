@@ -32,7 +32,7 @@ export default function LeaderboardBubble({ mySteps = 0, myStreak = 0, onPress }
     <>
       <View style={styles.header}>
         <View>
-          <Text style={styles.title}>🏆 Leaderboard</Text>
+          <Text style={styles.title}>🏆 Classement</Text>
           <Text style={styles.subtitle}>Classement journalier</Text>
         </View>
         {onPress && <Text style={styles.seeAll}>Voir tout →</Text>}

@@ -21,7 +21,9 @@ import SwipeableStepsCircle from '../components/SwipeableStepsCircle';
 import GoalReachedMessage from '../components/GoalReachedMessage';
 import ObjectiveReachedPopUp from '../components/ObjectiveReachedPopUp';
 import FlyPulseAnimation from '../components/FlyPulseAnimation';
+import WeekBarChart from '../components/WeekBarChart';
 import StepsChart from '../components/StepsChart';
+import MonthCalendar from '../components/MonthCalendar';
 import StatsIconsRow from '../components/StatsIconsRow';
 import GoalsBubble from '../components/GoalsBubble';
 import LeaderboardBubble from '../components/LeaderboardBubble';
@@ -50,8 +52,14 @@ export default function MainScreen({ onNavigateToLeaderboard, onNavigateToAccoun
   const [objectivePopUpQueue, setObjectivePopUpQueue] = useState([]);
   const [flyPulse, setFlyPulse] = useState({ active: false, amount: 0 });
   const [fadeAnim] = useState(new Animated.Value(0));
+  const [viewMode, setViewMode] = useState('semaine'); // 'jours' | 'semaine' | 'mois'
+  const [segmentsWidth, setSegmentsWidth] = useState(0);
+  const slideAnim = useRef(new Animated.Value(1)).current; // 0 = jours, 1 = semaine, 2 = mois
   const pulseBubbleRef = useRef(null);
   const pulseBumpAnim = useRef(new Animated.Value(1)).current;
+
+  const viewModeToIndex = (m) => (m === 'jours' ? 0 : m === 'semaine' ? 1 : 2);
+  const indexToViewMode = (i) => (i === 0 ? 'jours' : i === 1 ? 'semaine' : 'mois');
 
   // Vérifie l'objectif dès que les pas changent (objectif atteint → streak +1) et toutes les 30 s
   useEffect(() => {
@@ -70,6 +78,16 @@ export default function MainScreen({ onNavigateToLeaderboard, onNavigateToAccoun
       useNativeDriver: true,
     }).start();
   }, []);
+
+  // Animation de glissement du contour bleu (Jours / Semaine / Mois)
+  useEffect(() => {
+    const index = viewModeToIndex(viewMode);
+    Animated.timing(slideAnim, {
+      toValue: index,
+      duration: 250,
+      useNativeDriver: true,
+    }).start();
+  }, [viewMode]);
 
   // Bump du compteur Pulse quand on gagne des Pulse (particules arrivent)
   useEffect(() => {
@@ -244,19 +262,51 @@ export default function MainScreen({ onNavigateToLeaderboard, onNavigateToAccoun
           }}
         />
 
-        {/* Cercle de pas avec swipe gauche/droite */}
-        <SwipeableStepsCircle
-          steps={steps}
-          goal={goal}
-          history={history}
-          isLoading={isLoading}
-        />
-
-        {/* Graphique hebdomadaire - style StepsApp */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Cette semaine</Text>
-          <StepsChart weekData={getWeekData()} goal={goal} />
-        </View>
+        {/* Mode Jours : cercle. Mode Semaine : barres. Mode Mois : calendrier */}
+        {viewMode === 'semaine' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Cette semaine</Text>
+            <WeekBarChart weekData={getWeekData()} goal={goal} />
+          </View>
+        )}
+        {viewMode === 'mois' && (
+          <View style={styles.sectionMonth}>
+            <Text style={styles.sectionTitle}>
+              {new Date().toLocaleDateString('fr-FR', { month: 'long' }).replace(/^\w/, (c) => c.toUpperCase())}
+            </Text>
+            <MonthCalendar history={history} stepsToday={steps} goal={goal} />
+            <View style={styles.monthSummary}>
+              <Text style={styles.monthSteps} numberOfLines={1}>
+                {monthlySteps.toLocaleString('fr-FR')} pas
+              </Text>
+              <Text style={styles.monthGoal} numberOfLines={1}>
+                Objectif : {monthlyGoal.toLocaleString('fr-FR')} pas
+              </Text>
+              <View style={styles.monthProgressBar}>
+                <View
+                  style={[
+                    styles.monthProgressFill,
+                    { width: `${Math.min((monthlySteps / monthlyGoal) * 100, 100)}%` },
+                  ]}
+                />
+              </View>
+            </View>
+          </View>
+        )}
+        {viewMode === 'jours' && (
+          <>
+            <SwipeableStepsCircle
+              steps={steps}
+              goal={goal}
+              history={history}
+              isLoading={isLoading}
+            />
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Cette semaine</Text>
+              <StepsChart weekData={getWeekData()} goal={goal} />
+            </View>
+          </>
+        )}
 
         {/* Icônes stats : streak, kcal, distance, temps, étages */}
         <StatsIconsRow
@@ -293,6 +343,58 @@ export default function MainScreen({ onNavigateToLeaderboard, onNavigateToAccoun
           </View>
         )}
       </ScrollView>
+
+      {/* Bulle footer : choix Jours / Semaine / Mois avec indicateur animé */}
+      <View style={[styles.footerBubble, { paddingBottom: Platform.OS === 'ios' ? 24 : 16 }]}>
+        <View
+          style={styles.footerSegments}
+          onLayout={(e) => setSegmentsWidth(e.nativeEvent.layout.width)}
+        >
+          {segmentsWidth > 0 && (
+            <Animated.View
+              style={[
+                styles.footerSegmentIndicator,
+                {
+                  width: (segmentsWidth - 8) / 3,
+                  transform: [
+                    {
+                      translateX: slideAnim.interpolate({
+                        inputRange: [0, 1, 2],
+                        outputRange: [4, 4 + (segmentsWidth - 8) / 3, 4 + ((segmentsWidth - 8) / 3) * 2],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
+          )}
+          <Pressable
+            style={styles.footerSegment}
+            onPress={() => setViewMode('jours')}
+          >
+            <Text style={[styles.footerSegmentText, viewMode === 'jours' && styles.footerSegmentTextActive]}>
+              Jours
+            </Text>
+          </Pressable>
+          <Pressable
+            style={styles.footerSegment}
+            onPress={() => setViewMode('semaine')}
+          >
+            <Text style={[styles.footerSegmentText, viewMode === 'semaine' && styles.footerSegmentTextActive]}>
+              Semaine
+            </Text>
+          </Pressable>
+          <Pressable
+            style={styles.footerSegment}
+            onPress={() => setViewMode('mois')}
+          >
+            <Text style={[styles.footerSegmentText, viewMode === 'mois' && styles.footerSegmentTextActive]}>
+              Mois
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
       <ShootingStarOverlay />
     </Animated.View>
   );
@@ -351,12 +453,18 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: 90,
     alignItems: 'center',
-    paddingBottom: 40,
+    paddingBottom: 100,
   },
   section: {
     marginBottom: 24,
     width: '100%',
     maxWidth: 340,
+  },
+  sectionMonth: {
+    marginBottom: 24,
+    width: '100%',
+    maxWidth: 340,
+    alignItems: 'center',
   },
   sectionTitle: {
     color: '#F0F2F5',
@@ -379,5 +487,81 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     fontWeight: '600',
+  },
+  footerBubble: {
+    position: 'absolute',
+    bottom: 0,
+    left: 20,
+    right: 20,
+    alignItems: 'center',
+    paddingTop: 12,
+    paddingHorizontal: 8,
+    backgroundColor: 'transparent',
+  },
+  footerSegments: {
+    position: 'relative',
+    flexDirection: 'row',
+    borderRadius: 14,
+    backgroundColor: '#0d1117',
+    padding: 4,
+  },
+  footerSegmentIndicator: {
+    position: 'absolute',
+    left: 0,
+    top: 4,
+    bottom: 4,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0, 212, 255, 0.25)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 212, 255, 0.5)',
+  },
+  footerSegment: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerSegmentText: {
+    color: '#F0F2F5',
+    fontSize: 14,
+    fontWeight: '600',
+    opacity: 0.8,
+  },
+  footerSegmentTextActive: {
+    color: '#00D4FF',
+    opacity: 1,
+  },
+  monthSummary: {
+    width: '100%',
+    backgroundColor: '#161C26',
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 212, 255, 0.15)',
+  },
+  monthSteps: {
+    color: '#00D4FF',
+    fontSize: 28,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  monthGoal: {
+    color: '#F0F2F5',
+    fontSize: 14,
+    opacity: 0.8,
+    marginBottom: 12,
+  },
+  monthProgressBar: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#0d1117',
+    overflow: 'hidden',
+  },
+  monthProgressFill: {
+    height: '100%',
+    backgroundColor: '#00D4FF',
+    borderRadius: 4,
   },
 });

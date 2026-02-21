@@ -10,10 +10,12 @@ import {
   Pressable,
   Platform,
   ScrollView,
+  TextInput,
+  KeyboardAvoidingView,
 } from 'react-native';
 import StarryBackground from '../components/StarryBackground';
 import ShootingStarOverlay from '../components/ShootingStarOverlay';
-import { setOnboardingDone } from '../services/storage';
+import { setOnboardingDone, saveAccount } from '../services/storage';
 
 const EXPLANATION_SLIDES = [
   { id: '1', title: 'Bienvenue sur Streak', desc: 'L\'app qui compte tes pas et t\'aide à garder le rythme au quotidien.' },
@@ -84,6 +86,11 @@ export default function OnboardingScreen({ onComplete }) {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState({});
   const [slideIndex, setSlideIndex] = useState(0);
+  const [accountCreated, setAccountCreated] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [accountError, setAccountError] = useState('');
 
   const isSubscriptionStep = step === 'paywall';
   const isSlideshowStep = step === 'slideshow';
@@ -104,6 +111,29 @@ export default function OnboardingScreen({ onComplete }) {
         setStep('slideshow');
       }
     }
+  };
+
+  const handleCreateAccount = async () => {
+    setAccountError('');
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setAccountError('Entre ton email.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setAccountError('Email invalide.');
+      return;
+    }
+    if (!password || password.length < 6) {
+      setAccountError('Le mot de passe doit faire au moins 6 caractères.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setAccountError('Les mots de passe ne correspondent pas.');
+      return;
+    }
+    await saveAccount({ email: trimmedEmail, createdAt: new Date().toISOString() });
+    setAccountCreated(true);
   };
 
   const handleSubscribe = async () => {
@@ -209,44 +239,89 @@ export default function OnboardingScreen({ onComplete }) {
             )}
           </>
         ) : (
-          /* Écran abonnement - optimisé conversion */
-          <View style={styles.subscriptionCard}>
-            <View style={styles.paywallHeader}>
-              <Text style={styles.subscriptionBadge}>OFFRE DE LANCEMENT</Text>
-              <Text style={styles.subscriptionTitle}>
-                Ne perds plus jamais ta streak 🔥
-              </Text>
-              <Text style={styles.socialProof}>
-                Rejoins 50 000+ marcheurs qui gardent le rythme
-              </Text>
-            </View>
-            <View style={styles.priceCard}>
-              <Text style={styles.priceValue}>4,99 €</Text>
-              <Text style={styles.pricePeriod}>/ mois</Text>
-            </View>
-            <View style={styles.trialBanner}>
-              <Text style={styles.trialText}>✨ 7 jours d'essai à 1 €, puis 4,99 €/mois</Text>
-              <Text style={styles.trialSubtext}>Annulable en 1 clic • Sans engagement</Text>
-            </View>
-            <View style={styles.features}>
-              <Text style={styles.feature}>✓ Stats avancées et tendances</Text>
-              <Text style={styles.feature}>✓ Classement mondial illimité</Text>
-              <Text style={styles.feature}>✓ Rappels pour ne jamais oublier</Text>
-              <Text style={styles.feature}>✓ Défis hebdomadaires exclusifs</Text>
-            </View>
-            <Pressable
-              style={({ pressed }) => [styles.ctaBtn, pressed && styles.ctaBtnPressed]}
-              onPress={handleSubscribe}
-            >
-              <Text style={styles.ctaBtnText}>Essayer 7 jours à 1 €</Text>
-            </Pressable>
-            <Text style={styles.trustLine}>
-              Paiement sécurisé • Annulable à tout moment
-            </Text>
-            <Pressable style={styles.backBtnSubscription} onPress={() => { setStep(ONBOARDING_STEPS.length - 1); setSlideIndex(0); }}>
+          /* Écran abonnement : créer un compte puis offre */
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={styles.subscriptionCard}
+          >
+            {!accountCreated ? (
+              <>
+                <Text style={styles.accountTitle}>Crée ton compte</Text>
+                <Text style={styles.accountSubtitle}>Pour continuer, enregistre-toi avec ton email.</Text>
+                <TextInput
+                  style={styles.accountInput}
+                  placeholder="Email"
+                  placeholderTextColor="#8B92A8"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <TextInput
+                  style={styles.accountInput}
+                  placeholder="Mot de passe (6 caractères min.)"
+                  placeholderTextColor="#8B92A8"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                />
+                <TextInput
+                  style={styles.accountInput}
+                  placeholder="Confirmer le mot de passe"
+                  placeholderTextColor="#8B92A8"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  secureTextEntry
+                />
+                {accountError ? <Text style={styles.accountError}>{accountError}</Text> : null}
+                <Pressable
+                  style={({ pressed }) => [styles.ctaBtn, pressed && styles.ctaBtnPressed]}
+                  onPress={handleCreateAccount}
+                >
+                  <Text style={styles.ctaBtnText}>Créer mon compte</Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <View style={styles.paywallHeader}>
+                  <Text style={styles.subscriptionBadge}>OFFRE DE LANCEMENT</Text>
+                  <Text style={styles.subscriptionTitle}>
+                    Ne perds plus jamais ta streak 🔥
+                  </Text>
+                  <Text style={styles.socialProof}>
+                    Rejoins 50 000+ marcheurs qui gardent le rythme
+                  </Text>
+                </View>
+                <View style={styles.priceCard}>
+                  <Text style={styles.priceValue}>4,99 €</Text>
+                  <Text style={styles.pricePeriod}>/ mois</Text>
+                </View>
+                <View style={styles.trialBanner}>
+                  <Text style={styles.trialText}>✨ 7 jours d'essai à 1 €, puis 4,99 €/mois</Text>
+                  <Text style={styles.trialSubtext}>Annulable en 1 clic • Sans engagement</Text>
+                </View>
+                <View style={styles.features}>
+                  <Text style={styles.feature}>✓ Stats avancées et tendances</Text>
+                  <Text style={styles.feature}>✓ Classement mondial illimité</Text>
+                  <Text style={styles.feature}>✓ Rappels pour ne jamais oublier</Text>
+                  <Text style={styles.feature}>✓ Défis hebdomadaires exclusifs</Text>
+                </View>
+                <Pressable
+                  style={({ pressed }) => [styles.ctaBtn, pressed && styles.ctaBtnPressed]}
+                  onPress={handleSubscribe}
+                >
+                  <Text style={styles.ctaBtnText}>Essayer 7 jours à 1 €</Text>
+                </Pressable>
+                <Text style={styles.trustLine}>
+                  Paiement sécurisé • Annulable à tout moment
+                </Text>
+              </>
+            )}
+            <Pressable style={styles.backBtnSubscription} onPress={() => { setStep(ONBOARDING_STEPS.length - 1); setSlideIndex(0); if (accountCreated) setAccountCreated(false); }}>
               <Text style={styles.backText}>← Modifier mes réponses</Text>
             </Pressable>
-          </View>
+          </KeyboardAvoidingView>
         )}
       </ScrollView>
       <ShootingStarOverlay />
@@ -392,6 +467,33 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0, 212, 255, 0.25)',
     borderRadius: 16,
     padding: 24,
+  },
+  accountTitle: {
+    color: '#F0F2F5',
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  accountSubtitle: {
+    color: '#8B92A8',
+    fontSize: 14,
+    marginBottom: 20,
+  },
+  accountInput: {
+    backgroundColor: '#0D1117',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 212, 255, 0.3)',
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    color: '#F0F2F5',
+    fontSize: 16,
+    marginBottom: 12,
+  },
+  accountError: {
+    color: '#FF6B6B',
+    fontSize: 13,
+    marginBottom: 12,
   },
   paywallHeader: { marginBottom: 20 },
   subscriptionBadge: {
